@@ -1,84 +1,101 @@
 import { useMemo } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import PhoneShell from '../components/PhoneShell'
-import { etiquetaTipo, TIPOS } from '../data/storage'
+import Screen from '../components/Screen'
+import TaskRow from '../components/TaskRow'
 import { useTareas } from '../context/TaskContext'
 
 export default function Inicio() {
   const navigate = useNavigate()
-  const { tareas } = useTareas()
-
+  const { tareas, alternarTarea } = useTareas()
   const resumen = useMemo(() => {
     const pendientes = tareas.filter((tarea) => !tarea.completada)
     const completadas = tareas.filter((tarea) => tarea.completada)
-    const porTipo = TIPOS.map((tipo) => ({
-      ...tipo,
-      total: pendientes.filter((tarea) => tarea.tipo === tipo.id).length,
-    }))
-    return { pendientes, completadas, porTipo }
+    const total = tareas.length
+    const progreso = total === 0 ? 0 : Math.round((completadas.length / total) * 100)
+    return { pendientes, completadas, total, progreso }
   }, [tareas])
 
-  const recientes = resumen.pendientes.slice(0, 3)
-
   return (
-    <PhoneShell title="Inicio">
-      <section className="hero">
-        <p className="eyebrow">Lista de tareas</p>
-        <h2>Tu día, en un vistazo</h2>
-        <p className="hero-copy">Pendientes, completadas y el detalle de cada tarea.</p>
-        <p className="student-line student-line-top">Otto Rafael Hernandez Mendia · 08001620</p>
+    <Screen brand tabs>
+      <section className="hello">
+        <h2>¡Hola, Otto!</h2>
+        <p>Aquí tienes tu resumen de hoy.</p>
       </section>
 
-      <section className="summary-grid" aria-label="Resumen de tareas">
-        <Link className="summary-card pending" to="/tareas?estado=pendientes">
-          <span>Pendientes</span>
-          <strong>{resumen.pendientes.length}</strong>
-          <em>Por hacer</em>
-        </Link>
-        <Link className="summary-card done" to="/tareas?estado=completadas">
-          <span>Completadas</span>
+      <section className="progress-card" aria-label="Progreso de hoy">
+        <Ring value={resumen.progreso} />
+        <div>
+          <strong>Progreso de hoy</strong>
+          <p>
+            {resumen.completadas.length} de {resumen.total} tareas completadas
+          </p>
+        </div>
+      </section>
+
+      <section className="stat-grid" aria-label="Resumen de tareas">
+        <Link className="stat-card" to="/tareas?estado=completadas">
+          <span className="stat-icon done" aria-hidden="true">
+            ✓
+          </span>
           <strong>{resumen.completadas.length}</strong>
-          <em>Listas</em>
+          <span>Completadas</span>
+        </Link>
+        <Link className="stat-card" to="/tareas?estado=pendientes">
+          <span className="stat-icon pending" aria-hidden="true" />
+          <strong>{resumen.pendientes.length}</strong>
+          <span>Pendientes</span>
+        </Link>
+        <Link className="stat-card" to="/tareas?estado=todas">
+          <span className="stat-icon total" aria-hidden="true">
+            #
+          </span>
+          <strong>{resumen.total}</strong>
+          <span>En total</span>
         </Link>
       </section>
 
-      <section className="type-row" aria-label="Pendientes por tipo">
-        {resumen.porTipo.map((tipo) => (
-          <div key={tipo.id} className={`type-pill tipo-${tipo.id}`}>
-            <span>{tipo.label}</span>
-            <strong>{tipo.total}</strong>
-          </div>
-        ))}
-      </section>
-
-      <Link className="btn btn-primary btn-block" to="/agregar">
-        Agregar tarea
-      </Link>
-
-      <section className="recent">
-        <div className="section-head">
-          <h3>Pendientes recientes</h3>
+      <section className="block">
+        <div className="block-head">
+          <h3>Mis tareas de hoy</h3>
           <Link to="/tareas?estado=pendientes">Ver todas</Link>
         </div>
-        {recientes.length === 0 ? (
-          <p className="empty-note">No tienes tareas pendientes. Buen momento para agregar una.</p>
+        {resumen.pendientes.length === 0 ? (
+          <p className="empty-copy">No tienes tareas pendientes.</p>
         ) : (
-          <ul className="recent-list">
-            {recientes.map((tarea) => (
-              <li key={tarea.id}>
-                <button type="button" className="recent-item" onClick={() => navigate(`/tareas/${tarea.id}`)}>
-                  <span className={`tipo-dot tipo-${tarea.tipo}`} aria-hidden="true" />
-                  <span>
-                    <strong>{tarea.nombre}</strong>
-                    <small>{etiquetaTipo(tarea.tipo)}</small>
-                  </span>
-                </button>
-              </li>
+          <div className="task-stack">
+            {resumen.pendientes.slice(0, 4).map((tarea) => (
+              <TaskRow
+                key={tarea.id}
+                tarea={tarea}
+                onToggle={() => alternarTarea(tarea.id)}
+                onOpen={() => navigate(`/tareas/${tarea.id}`)}
+              />
             ))}
-          </ul>
+          </div>
         )}
       </section>
+    </Screen>
+  )
+}
 
-    </PhoneShell>
+function Ring({ value }) {
+  const radio = 34
+  const circunferencia = 2 * Math.PI * radio
+  const avance = circunferencia - (value / 100) * circunferencia
+  return (
+    <svg className="ring" viewBox="0 0 84 84" aria-hidden="true">
+      <circle cx="42" cy="42" r={radio} className="ring-track" />
+      <circle
+        cx="42"
+        cy="42"
+        r={radio}
+        className="ring-value"
+        strokeDasharray={circunferencia}
+        strokeDashoffset={avance}
+      />
+      <text x="42" y="47" textAnchor="middle">
+        {value}%
+      </text>
+    </svg>
   )
 }

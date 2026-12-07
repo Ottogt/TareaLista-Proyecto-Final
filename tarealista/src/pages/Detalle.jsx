@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import ConfirmDialog from '../components/ConfirmDialog'
-import PhoneShell from '../components/PhoneShell'
+import { IconoCheck } from '../components/Icons'
+import Screen from '../components/Screen'
 import { etiquetaTipo, formatearFecha } from '../data/storage'
 import { useTareas } from '../context/TaskContext'
 
@@ -13,52 +14,54 @@ export default function Detalle() {
   const [confirmar, setConfirmar] = useState(false)
   const [saliendo, setSaliendo] = useState(false)
 
-  if (saliendo) {
+  if (saliendo || !tarea) {
     return (
-      <PhoneShell title="Detalle" backTo="/tareas">
-        <p className="empty-note">Volviendo a la lista…</p>
-      </PhoneShell>
-    )
-  }
-
-  if (!tarea) {
-    return (
-      <PhoneShell title="Detalle" backTo="/tareas">
-        <div className="empty-state">
-          <h2>Tarea no encontrada</h2>
-          <p>Puede que ya se haya eliminado.</p>
-          <Link className="btn btn-primary" to="/tareas">
-            Volver a la lista
-          </Link>
+      <Screen title="Detalle de tarea" backTo="/tareas" tabs={false}>
+        <div className="empty-block">
+          <h2>{saliendo ? 'Listo' : 'Tarea no encontrada'}</h2>
+          <p>{saliendo ? 'La tarea se eliminó.' : 'Puede que ya no esté en la lista.'}</p>
+          {!saliendo && (
+            <Link className="btn-green" to="/tareas">
+              Volver a la lista
+            </Link>
+          )}
         </div>
-      </PhoneShell>
+      </Screen>
     )
   }
 
   return (
-    <PhoneShell title="Detalle" backTo={tarea.completada ? '/tareas?estado=completadas' : '/tareas'}>
-      <article className="detail">
-        <div className="detail-badges">
-          <span className={`tipo-chip tipo-${tarea.tipo}`}>{etiquetaTipo(tarea.tipo)}</span>
-          <span className={`estado-chip${tarea.completada ? ' is-done' : ''}`}>
+    <Screen title="Detalle de tarea" backTo={tarea.completada ? '/tareas?estado=completadas' : '/tareas'} tabs={false}>
+      <article className="detail-card">
+        <div className="detail-title">
+          <button
+            type="button"
+            className={`check${tarea.completada ? ' is-on' : ''}`}
+            aria-pressed={tarea.completada}
+            aria-label={tarea.completada ? 'Marcar como pendiente' : 'Marcar como completada'}
+            onClick={() => alternarTarea(tarea.id)}
+          >
+            <IconoCheck />
+          </button>
+          <h2>{tarea.nombre}</h2>
+        </div>
+        <div className="detail-meta">
+          <span className={`badge tipo-${tarea.tipo}`}>{etiquetaTipo(tarea.tipo)}</span>
+          <span className={`badge estado${tarea.completada ? ' is-done' : ''}`}>
             {tarea.completada ? 'Completada' : 'Pendiente'}
           </span>
+          <span className="meta-date">{formatearFecha(tarea.creadaEn)}</span>
         </div>
-        <h2>{tarea.nombre}</h2>
-        <p className="detail-label">Descripción</p>
-        <p className="detail-text">{tarea.descripcion}</p>
-        <p className="detail-label">Registrada</p>
-        <p className="detail-text">{formatearFecha(tarea.creadaEn)}</p>
+        <h3>Descripción</h3>
+        <p>{tarea.descripcion}</p>
       </article>
 
-      <div className="detail-actions">
-        <button type="button" className="btn btn-primary btn-block" onClick={() => alternarTarea(tarea.id)}>
-          {tarea.completada ? 'Marcar como pendiente' : 'Marcar como completada'}
-        </button>
-        <button type="button" className="btn btn-danger btn-block" onClick={() => setConfirmar(true)}>
-          Eliminar tarea
-        </button>
-      </div>
+      <button type="button" className="btn-green" onClick={() => alternarTarea(tarea.id)}>
+        {tarea.completada ? 'Marcar como pendiente' : 'Marcar como completada'}
+      </button>
+      <button type="button" className="btn-text-danger" onClick={() => setConfirmar(true)}>
+        Eliminar tarea
+      </button>
 
       {confirmar && (
         <ConfirmDialog
@@ -73,6 +76,6 @@ export default function Detalle() {
           }}
         />
       )}
-    </PhoneShell>
+    </Screen>
   )
 }

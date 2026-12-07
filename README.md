@@ -11,9 +11,9 @@ Aplicación web móvil para gestionar tareas pendientes. Permite ver un resumen,
 
 ## Stack
 
-React + Vite, el mismo enfoque de aplicación web móvil de la Unidad 5.
+React + Vite, empaquetada para Android con Capacitor.
 
-## Cómo probarla
+## Cómo probarla en el navegador
 
 ```bash
 cd tarealista
@@ -21,14 +21,23 @@ npm install
 npm run dev
 ```
 
-Abrir la URL que muestra Vite (por defecto `http://127.0.0.1:5173/`). En una computadora, la app se presenta dentro de un marco de teléfono. En un celular ocupa toda la pantalla.
+Abrir la URL que muestra Vite (por defecto `http://127.0.0.1:5173/`).
 
-Build de producción:
+## Cómo generar el APK
+
+Hace falta JDK 21 (el JDK 25 de Android Studio no compila este Gradle) y el Android SDK.
 
 ```bash
-npm run build
-npm run preview
+cd tarealista
+export JAVA_HOME="$HOME/.local/jdks/jdk-21.0.13.1+2/Contents/Home"
+export ANDROID_HOME="$HOME/Library/Android/sdk"
+npm run android:apk
 ```
+
+El APK queda en `tarealista/android/app/build/outputs/apk/debug/app-debug.apk`.
+También está copiado en `entregables/TareaLista_08001620.apk`.
+
+Para abrirlo en Android Studio: `npx cap open android`.
 
 Los datos viven en `localStorage` del navegador (`tarealista-08001620`). La primera visita carga cinco tareas de ejemplo.
 
@@ -36,10 +45,12 @@ Los datos viven en `localStorage` del navegador (`tarealista-08001620`). La prim
 
 | Ruta | Pantalla |
 |------|----------|
-| `/` | Inicio: resumen de pendientes y completadas |
-| `/agregar` | Alta de tarea: nombre, descripción y tipo |
-| `/tareas` | Lista de pendientes, con filtro de completadas |
+| `/` | Inicio: saludo, progreso y resumen de pendientes y completadas |
+| `/tareas` | Lista con filtros, completar y abrir el detalle |
+| `/agregar` | Alta: nombre, descripción y tipo (trabajo, casa, negocios) |
 | `/tareas/:id` | Detalle: título, descripción, tipo y estado |
+| `/agenda` | Calendario con las tareas por día |
+| `/perfil` | Datos del estudiante |
 
 ## Documento de entrega
 

@@ -1,0 +1,12 @@
+{
+  "appId": "gt.edu.galileo.tarealista08001620",
+  "appName": "TareaLista 08001620",
+  "webDir": "dist",
+  "androidScheme": "https",
+  "plugins": {
+    "StatusBar": {
+      "style": "LIGHT",
+      "backgroundColor": "#0B2438"
+    }
+  }
+}

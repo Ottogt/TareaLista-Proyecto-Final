@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import ConfirmDialog from '../components/ConfirmDialog'
-import PhoneShell from '../components/PhoneShell'
-import TaskCard from '../components/TaskCard'
+import { IconoBuscar } from '../components/Icons'
+import Screen from '../components/Screen'
+import TaskRow from '../components/TaskRow'
 import { useTareas } from '../context/TaskContext'
 
 const FILTROS = [
+  { id: 'todas', label: 'Todas' },
   { id: 'pendientes', label: 'Pendientes' },
   { id: 'completadas', label: 'Completadas' },
 ]
@@ -13,21 +14,55 @@ const FILTROS = [
 export default function Lista() {
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
-  const estado = params.get('estado') === 'completadas' ? 'completadas' : 'pendientes'
-  const { tareas, alternarTarea, eliminarTarea } = useTareas()
-  const [porBorrar, setPorBorrar] = useState(null)
+  const pedido = params.get('estado')
+  const estado = FILTROS.some((filtro) => filtro.id === pedido) ? pedido : 'pendientes'
+  const [buscar, setBuscar] = useState(false)
+  const [texto, setTexto] = useState('')
+  const { tareas, alternarTarea } = useTareas()
 
   const visibles = useMemo(() => {
-    return tareas.filter((tarea) => (estado === 'completadas' ? tarea.completada : !tarea.completada))
-  }, [tareas, estado])
-
-  function cambiarFiltro(id) {
-    setParams(id === 'pendientes' ? {} : { estado: id })
-  }
+    const consulta = texto.trim().toLowerCase()
+    return tareas.filter((tarea) => {
+      const pasaEstado =
+        estado === 'todas' || (estado === 'completadas' ? tarea.completada : !tarea.completada)
+      const pasaTexto =
+        !consulta ||
+        tarea.nombre.toLowerCase().includes(consulta) ||
+        tarea.descripcion.toLowerCase().includes(consulta)
+      return pasaEstado && pasaTexto
+    })
+  }, [tareas, estado, texto])
 
   return (
-    <PhoneShell title="Lista">
-      <div className="segmented" role="tablist" aria-label="Estado de las tareas">
+    <Screen
+      title="Mis tareas"
+      backTo="/"
+      action={
+        <button
+          type="button"
+          className="bar-btn"
+          aria-label="Buscar"
+          aria-pressed={buscar}
+          onClick={() => setBuscar((actual) => !actual)}
+        >
+          <IconoBuscar />
+        </button>
+      }
+    >
+      {buscar && (
+        <label className="search">
+          <span className="sr-only">Buscar tarea</span>
+          <input
+            type="search"
+            placeholder="Buscar por nombre o descripción"
+            value={texto}
+            onChange={(event) => setTexto(event.target.value)}
+            autoFocus
+          />
+        </label>
+      )}
+
+      <div className="chips" role="tablist" aria-label="Filtrar tareas">
         {FILTROS.map((filtro) => (
           <button
             key={filtro.id}
@@ -35,7 +70,7 @@ export default function Lista() {
             role="tab"
             aria-selected={estado === filtro.id}
             className={estado === filtro.id ? 'is-selected' : ''}
-            onClick={() => cambiarFiltro(filtro.id)}
+            onClick={() => setParams(filtro.id === 'pendientes' ? {} : { estado: filtro.id })}
           >
             {filtro.label}
           </button>
@@ -43,41 +78,19 @@ export default function Lista() {
       </div>
 
       {visibles.length === 0 ? (
-        <div className="empty-state">
-          <h2>{estado === 'pendientes' ? 'Sin pendientes' : 'Sin completadas'}</h2>
-          <p>
-            {estado === 'pendientes'
-              ? 'Las tareas por hacer aparecen aquí. Puedes agregar una nueva o revisar las que ya completaste.'
-              : 'Cuando marques una tarea como completada, se moverá a esta lista.'}
-          </p>
-        </div>
+        <p className="empty-copy">No hay tareas en este filtro.</p>
       ) : (
-        <ul className="task-list">
+        <div className="task-stack">
           {visibles.map((tarea) => (
-            <li key={tarea.id}>
-              <TaskCard
-                tarea={tarea}
-                onToggle={() => alternarTarea(tarea.id)}
-                onOpen={() => navigate(`/tareas/${tarea.id}`)}
-                onDelete={() => setPorBorrar(tarea)}
-              />
-            </li>
+            <TaskRow
+              key={tarea.id}
+              tarea={tarea}
+              onToggle={() => alternarTarea(tarea.id)}
+              onOpen={() => navigate(`/tareas/${tarea.id}`)}
+            />
           ))}
-        </ul>
+        </div>
       )}
-
-      {porBorrar && (
-        <ConfirmDialog
-          title="Eliminar tarea"
-          message={`¿Eliminar «${porBorrar.nombre}»? Ya no aparecerá en el resumen ni en la lista.`}
-          confirmLabel="Eliminar"
-          onCancel={() => setPorBorrar(null)}
-          onConfirm={() => {
-            eliminarTarea(porBorrar.id)
-            setPorBorrar(null)
-          }}
-        />
-      )}
-    </PhoneShell>
+    </Screen>
   )
 }
